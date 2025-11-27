@@ -77,6 +77,7 @@ function build_fb_oss_library() {
   fi
 
   export LDFLAGS="-Wl,--allow-shlib-undefined"
+  export LD_LIBRARY_PATH="${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}:${LD_LIBRARY_PATH:-}"
   rm -rf build-output
   mkdir -p build-output
   pushd build-output
@@ -178,7 +179,16 @@ function build_third_party {
   build_fb_oss_library "https://github.com/facebookincubator/fizz.git" "$third_party_tag" fizz "-DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF"
   build_fb_oss_library "https://github.com/facebook/mvfst" "$third_party_tag" quic
   build_fb_oss_library "https://github.com/facebook/wangle.git" "$third_party_tag" wangle "-DBUILD_TESTS=OFF"
+  # Temporarily move static glog out of the way to force fbthrift to use shared library
+  # This avoids linker errors when static glog.a tries to link with shared gflags.so
+  if [ -f "${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}/libglog.a" ]; then
+    mv "${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}/libglog.a" "${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}/libglog.a.backup"
+  fi
   build_fb_oss_library "https://github.com/facebook/fbthrift.git" "$third_party_tag" thrift
+  # Restore static glog after fbthrift is built
+  if [ -f "${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}/libglog.a.backup" ]; then
+    mv "${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}/libglog.a.backup" "${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}/libglog.a"
+  fi
   popd
 }
 
@@ -227,8 +237,8 @@ pushd "${NCCL_HOME}"
     --prefix build \
     --amdgpu_targets "$AMDGPU_TARGETS" \
     --disable-colltrace \
-    --disable-msccl-kernel \
-    --disable-mscclpp \
+    # --disable-msccl-kernel \
+    # --disable-mscclpp \
     -j 16
 
 popd

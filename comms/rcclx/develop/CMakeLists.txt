@@ -511,6 +511,9 @@ set(SRC_FILES
   src/include/ibvwrap.h
   src/include/info.h
   src/include/ipcsocket.h
+  src/include/mlx5/mlx5dvcore.h
+  src/include/mlx5/mlx5dvwrap.h
+  src/include/mlx5/mlx5dvsymbols.h
   src/include/mnnvl.h
   src/include/msccl/msccl_kernel.h
   src/include/msccl/msccl_lifecycle.h
@@ -521,9 +524,10 @@ set(SRC_FILES
   src/include/msccl/msccl_struct.h
   src/include/mscclpp/mscclpp_nccl.h
   src/include/nccl_common.h
-  src/include/nccl_net.h
-  src/include/nccl_profiler.h
-  src/include/nccl_tuner.h
+  src/include/plugin/plugin.h
+  src/include/plugin/nccl_net.h
+  src/include/plugin/nccl_profiler.h
+  src/include/plugin/nccl_tuner.h
   src/include/net_device.h
   src/include/net.h
   src/include/npkit/npkit_event.h
@@ -567,6 +571,15 @@ set(SRC_FILES
   src/include/nvtx.h
   src/include/nvtx_payload_schemas.h
   src/include/nvtx_stub.h
+  src/include/plugin/net/net_v10.h
+  src/include/plugin/net/net_v9.h
+  src/include/plugin/net/net_v8.h
+  src/include/plugin/net/net_v7.h
+  src/include/plugin/net/net_v6.h
+  src/include/plugin/tuner/tuner_v4.h
+  src/include/plugin/tuner/tuner_v3.h
+  src/include/plugin/tuner/tuner_v2.h
+  src/include/proxy_trace/proxy_trace.h
   src/include/p2p.h
   src/include/param.h
   src/include/profiler.h
@@ -577,6 +590,7 @@ set(SRC_FILES
   src/include/rccl_vars.h
   src/include/recorder.h
   src/include/register.h
+  src/include/register_inline.h
   src/include/rocm_smi_wrap.h
   src/include/rocmwrap.h
   src/include/roctx.h
@@ -585,8 +599,16 @@ set(SRC_FILES
   src/include/signals.h
   src/include/socket.h
   src/include/strongstream.h
+  src/include/symmetric.h
   src/include/timer.h
   src/include/plugin/profiler/profiler_v4.h
+  src/include/plugin/profiler/profiler_v3.h
+  src/include/plugin/profiler/profiler_v2.h
+  src/include/plugin/profiler/profiler_v1.h
+  src/include/plugin/profiler/net_socket.h
+  src/include/plugin/profiler/net_socket_v1.h
+  src/include/plugin/profiler/net_ib.h
+  src/include/plugin/profiler/net_ib_v1.h
   src/include/transport.h
   src/include/trees.h
   src/include/tuner.h
@@ -601,6 +623,8 @@ set(SRC_FILES
 # src/misc/gdrwrap.cc
   src/misc/ibvsymbols.cc
   src/misc/ibvwrap.cc
+  src/misc/mlx5dvsymbols.cc
+  src/misc/mlx5dvwrap.cc
   src/misc/ipcsocket.cc
   src/misc/msccl/msccl_lifecycle.cc
   src/misc/msccl/msccl_parser.cc
@@ -611,7 +635,6 @@ set(SRC_FILES
 # src/misc/nvmlwrap.cc
   src/misc/nvmlwrap_stub.cc
   src/misc/param.cc
-  src/misc/profiler.cc
   src/misc/recorder.cc
   src/misc/rocm_smi_wrap.cc
   src/misc/rocmwrap.cc
@@ -624,9 +647,25 @@ set(SRC_FILES
   src/mnnvl.cc
   src/msccl.cc
   src/nccl.h
-  src/net.cc
+# src/net.cc
+  src/plugin/plugin_open.cc
+  src/plugin/net.cc
+  src/plugin/net/net_v10.cc
+  src/plugin/net/net_v9.cc
+  src/plugin/net/net_v8.cc
+  src/plugin/net/net_v7.cc
+  src/plugin/net/net_v6.cc
+  src/plugin/tuner.cc
+  src/plugin/tuner/tuner_v4.cc
+  src/plugin/tuner/tuner_v3.cc
+  src/plugin/tuner/tuner_v2.cc
+  src/plugin/profiler.cc
+  src/plugin/profiler/profiler_v4.cc
+  src/plugin/profiler/profiler_v3.cc
+  src/plugin/profiler/profiler_v2.cc
+  src/plugin/profiler/profiler_v1.cc
   src/proxy.cc
-# src/ras/client.cc
+  src/ras/client.cc
   src/ras/client_support.cc
   src/ras/collectives.cc
   src/ras/peers.cc
@@ -674,9 +713,9 @@ set(RCCLX_FILES
   meta/ctran/BaselineBootstrap.h
 # meta/scuba/RcclxScubaLogger.cc
 # meta/scuba/RcclxScubaLogger.h
-  meta/testinfra/TestsDistUtils.h
-  meta/testinfra/TestUtils.h
-  meta/testinfra/TestXPlatUtils.h
+#  meta/testinfra/TestsDistUtils.h
+#  meta/testinfra/TestUtils.h
+#  meta/testinfra/TestXPlatUtils.h
 )
 
 # Run this command to get RCCLX_LIB_FILES:
@@ -1212,6 +1251,7 @@ target_compile_definitions(rccl PRIVATE __HIPCC__)
 target_compile_definitions(rccl PRIVATE MOCK_SCUBA_DATA) # removes some Scuba logging in comms/utils/logger.
 target_compile_definitions(rccl PRIVATE CTRAN_DISABLE_TCPDM) # TCPDM has strict topology requirements, which is why it isn't supported NCCLX/RCCLX Conda packages. See T239012482.
 target_compile_definitions(rccl PRIVATE NVTX_DISABLE) # NVTX is for annotating code for profilers like NSight systems. It's disabled by default for the NCCLX Conda package.
+target_compile_definitions(rccl PRIVATE GLOG_NO_ABBREVIATED_SEVERITIES) # Prevent glog macro conflicts with RCCL's ERROR macro.
 
 ## Set RCCL compile options
 if (HAVE_PARALLEL_JOBS)

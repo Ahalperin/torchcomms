@@ -58,6 +58,7 @@ function build_fb_oss_library() {
   fi
 
   export LDFLAGS="-Wl,--allow-shlib-undefined"
+  export LD_LIBRARY_PATH="${CMAKE_PREFIX_PATH}/${LIB_SUFFIX}:${LD_LIBRARY_PATH:-}"
   rm -rf build-output
   mkdir -p build-output
   pushd build-output

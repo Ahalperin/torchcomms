@@ -1,15 +1,29 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 
+#if defined(USE_ROCM)
+#include <hip/hip_runtime.h>
+#include <hip/hip_bf16.h>
+#include <hip/hip_fp16.h>
+#else
 #include <cuda.h>
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
+#endif
 #include "comms/common/IpcGpuBarrier.cuh"
 
 namespace meta::comms {
 
+#if defined(USE_ROCM)
+using bfloat16_t = __hip_bfloat16;
+using bfloat162_t = __hip_bfloat162;
+#else
+using bfloat16_t = __nv_bfloat16;
+using bfloat162_t = __nv_bfloat162;
+#endif
+
 template <typename T>
 concept SupportedTypes =
-    (std::same_as<T, half> || std::same_as<T, __nv_bfloat16>);
+    (std::same_as<T, half> || std::same_as<T, bfloat16_t>);
 
 template <SupportedTypes T>
 static inline __device__ uint32_t
@@ -21,12 +35,12 @@ vecElementAdd(const uint32_t& a, const uint32_t& b) {
     __half2 q = __halves2half2(y[0], y[1]);
     __half2 z = __hadd2(p, q);
     return (reinterpret_cast<uint32_t*>(&z))[0];
-  } else if constexpr (std::is_same<T, __nv_bfloat16>::value) {
-    const __nv_bfloat16* x = reinterpret_cast<const __nv_bfloat16*>(&a);
-    const __nv_bfloat16* y = reinterpret_cast<const __nv_bfloat16*>(&b);
-    __nv_bfloat162 p = {x[0], x[1]};
-    __nv_bfloat162 q = {y[0], y[1]};
-    __nv_bfloat162 z = __hadd2(p, q);
+  } else if constexpr (std::is_same<T, bfloat16_t>::value) {
+    const bfloat16_t* x = reinterpret_cast<const bfloat16_t*>(&a);
+    const bfloat16_t* y = reinterpret_cast<const bfloat16_t*>(&b);
+    bfloat162_t p = {x[0], x[1]};
+    bfloat162_t q = {y[0], y[1]};
+    bfloat162_t z = __hadd2(p, q);
     return (reinterpret_cast<uint32_t*>(&z))[0];
   }
   return 0;
